@@ -6,9 +6,17 @@ input{height:54px;border-radius:99px;border:1px solid #ffffff4a;background:#ffff
 input:focus-visible,button:focus-visible{outline:2px solid #ffd9a0;outline-offset:3px}#m{min-height:26px;color:#ffd0c4;font-size:17px;opacity:1}</style></head><body>
 <form id="f"><h1>Something made for you</h1><p>It only opens with our password.</p><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus><button id="b">Open</button><p id="m" role="status"></p></form>
 <script>
-const $=i=>document.getElementById(i);let data=fetch('gift.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});data.catch(()=>{});
-$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='opening…';let buf;try{buf=await data}catch{$('m').textContent='Could not load. Check the internet and refresh.';$('b').disabled=false;return}
- try{const pw=$('p').value.trim().toLowerCase().replace(/[\s_-]+/g,'-'),k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(buf,0,16),iterations:1000000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+const $=i=>document.getElementById(i),SITE='https://shivamsahugzp.github.io/for-you/';let pct=0,busy=false,job=null;
+const say=t=>{$('m').textContent=t},wait=t=>new Promise(r=>setTimeout(r,t));
+async function once(n){const c=new AbortController();let idle=setTimeout(()=>c.abort(),20000);const r=await fetch('gift.bin?v=90717f8b26'+(n?'-'+n+'-'+Date.now():''),{signal:c.signal,cache:n?'reload':'default'});if(!r.ok)throw Error(r.status);
+ const total=+r.headers.get('content-length')||7e6,parts=[];let got=0;const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;clearTimeout(idle);idle=setTimeout(()=>c.abort(),20000);parts.push(value);got+=value.length;pct=Math.min(99,Math.round(got/total*100));if(busy)say('getting your gift… '+pct+'%')}
+ clearTimeout(idle);const b=new Uint8Array(got);let o=0;for(const q of parts){b.set(q,o);o+=q.length}if(got<1e6)throw Error('short');return b.buffer}
+async function load(){let e;for(let n=0;n<5;n++){try{return await once(n)}catch(x){e=x;if(busy)say('one moment, trying again…');await wait(700*(n+1))}}throw e}
+const start=()=>job=load().catch(()=>{job=null;return null});
+if(location.protocol=='file:')say('Please open the web link instead: '+SITE);else start();
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;if(location.protocol=='file:'){location.href=SITE;return}busy=true;$('b').disabled=true;say(pct?'getting your gift… '+pct+'%':'opening…');
+ const buf=await(job||start());if(!buf){say('The download did not finish. Tap Open to try again.');busy=false;$('b').disabled=false;return}say('opening…');
+ try{const pw=$('p').value.trim().toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,''),k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(buf,0,16),iterations:1000000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
   const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,16,12)},k,new Uint8Array(buf,28)));document.open();document.write(h);document.close()}
- catch{$('m').textContent='That is not it. Try again.';$('b').disabled=false;$('p').select()}};
+ catch{say('That is not it. Try again.');busy=false;$('b').disabled=false;$('p').select()}};
 </script></body></html>
