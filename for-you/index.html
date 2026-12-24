@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="strict-origin-when-cross-origin"><title>for you</title>
+<style>*{box-sizing:border-box;margin:0}html,body{height:100%}body{display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 38%,#3a1838,#120c1c 70%);color:#fff;font:italic 20px/1.45 Georgia,serif;padding:24px;text-align:center}
+form{width:min(340px,100%);display:grid;gap:14px}h1{font-weight:400;font-size:30px}p{opacity:.8;font-size:17px}label{position:absolute;clip-path:inset(50%)}
+input{height:54px;border-radius:99px;border:1px solid #ffffff4a;background:#ffffff14;color:#fff;font:18px system-ui;text-align:center;padding:0 18px;width:100%}button{height:54px;border-radius:99px;border:0;background:#f3c66b;color:#24130a;font:italic 20px Georgia,serif;cursor:pointer}button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:2px solid #ffd9a0;outline-offset:3px}#m{min-height:26px;color:#ffd0c4;font-size:17px;opacity:1}</style></head><body>
+<form id="f"><h1>Something made for you</h1><p>It only opens with our password.</p><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus><button id="b">Open</button><p id="m" role="status"></p></form>
+<script>
+const $=i=>document.getElementById(i);let data=fetch('gift.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});data.catch(()=>{});
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='opening…';let buf;try{buf=await data}catch{$('m').textContent='Could not load. Check the internet and refresh.';$('b').disabled=false;return}
+ try{const pw=$('p').value.trim().toLowerCase().replace(/[\s_-]+/g,'-'),k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(buf,0,16),iterations:1000000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,16,12)},k,new Uint8Array(buf,28)));document.open();document.write(h);document.close()}
+ catch{$('m').textContent='That is not it. Try again.';$('b').disabled=false;$('p').select()}};
+</script></body></html>
